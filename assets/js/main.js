@@ -73,25 +73,41 @@ function initSidebar() {
 
 /* 3. Active Sidebar Link
    ============================================================ */
+function linkDirectory(href) {
+  const path = new URL(href, window.location.href).pathname
+    .replace(/\/index\.html$/, '')
+    .replace(/\/$/, '');
+  return path;
+}
+
 function highlightActiveSidebarLink() {
-  const currentPath = window.location.pathname.replace(/\/$/, '') || '/';
-  const links = document.querySelectorAll('.sidebar__link');
+  const currentPath = linkDirectory(window.location.href);
+  const links = Array.from(document.querySelectorAll('.sidebar__link'));
+  let matched = null;
+  let bestLen = 0;
 
   links.forEach(link => {
+    link.classList.remove('active');
+    link.removeAttribute('aria-current');
     const href = link.getAttribute('href');
     if (!href) return;
-    // Resolve relative URL
-    const url = new URL(href, window.location.href);
-    const linkPath = url.pathname.replace(/\/$/, '') || '/';
-
-    if (linkPath === currentPath || (currentPath.endsWith('/index.html') && linkPath === currentPath.replace('/index.html', ''))) {
-      link.classList.add('active');
-      // Scroll into view
-      link.scrollIntoView({ block: 'nearest' });
-    } else {
-      link.classList.remove('active');
+    const linkPath = linkDirectory(href);
+    if (linkPath === currentPath) {
+      matched = link;
+      bestLen = Infinity;
+      return;
+    }
+    if (!linkPath || bestLen === Infinity) return;
+    if (currentPath.startsWith(linkPath + '/') && linkPath.length > bestLen) {
+      bestLen = linkPath.length;
+      matched = link;
     }
   });
+
+  if (!matched) return;
+  matched.classList.add('active');
+  matched.setAttribute('aria-current', 'page');
+  matched.scrollIntoView({ block: 'nearest' });
 }
 
 /* 4. Reading Progress Bar
@@ -99,12 +115,16 @@ function highlightActiveSidebarLink() {
 function initReadingProgress() {
   const bar = document.getElementById('readingProgress');
   if (!bar) return;
+  bar.setAttribute('role', 'progressbar');
+  bar.setAttribute('aria-label', 'Reading progress');
+  bar.setAttribute('aria-valuemin', '0');
+  bar.setAttribute('aria-valuemax', '100');
 
   function updateProgress() {
     const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-    if (docHeight <= 0) return;
-    const scrolled = window.scrollY / docHeight;
-    bar.style.width = Math.min(100, Math.round(scrolled * 100)) + '%';
+    const pct = docHeight <= 0 ? 0 : Math.min(100, Math.round((window.scrollY / docHeight) * 100));
+    bar.style.width = pct + '%';
+    bar.setAttribute('aria-valuenow', String(pct));
   }
 
   window.addEventListener('scroll', updateProgress, { passive: true });
@@ -125,10 +145,16 @@ function initTocHighlight() {
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
-        tocLinks.forEach(link => link.classList.remove('active'));
+        tocLinks.forEach(link => {
+          link.classList.remove('active');
+          link.removeAttribute('aria-current');
+        });
         const id = entry.target.id;
         const active = toc.querySelector(`a[href="#${id}"]`);
-        if (active) active.classList.add('active');
+        if (active) {
+          active.classList.add('active');
+          active.setAttribute('aria-current', 'location');
+        }
       }
     });
   }, { rootMargin: '-20px 0px -70% 0px' });
@@ -534,8 +560,30 @@ function initSearch(inputSelector, resultsSelector) {
     ).slice(0, 8);
 
     results.innerHTML = '';
+    results.setAttribute('role', 'list');
     if (matches.length === 0) {
-      results.innerHTML = '<div class="search-empty">No results found</div>';
+      const empty = document.createElement('div');
+      empty.className = 'search-empty';
+      empty.append('No results. ');
+      const clear = document.createElement('button');
+      clear.type = 'button';
+      clear.className = 'search-empty__action';
+      clear.textContent = 'Clear the search';
+      clear.addEventListener('click', () => {
+        input.value = '';
+        results.classList.remove('visible');
+        input.focus();
+      });
+      empty.append(clear);
+      const home = document.querySelector('.sidebar__link');
+      if (home) {
+        empty.append(' or ');
+        const browse = document.createElement('a');
+        browse.href = home.getAttribute('href');
+        browse.textContent = 'browse categories';
+        empty.append(browse, '.');
+      }
+      results.appendChild(empty);
     } else {
       matches.forEach(item => {
         const a = document.createElement('a');
@@ -549,6 +597,12 @@ function initSearch(inputSelector, resultsSelector) {
       });
     }
     results.classList.add('visible');
+  }
+
+  function markSelected(item) {
+    results.querySelectorAll('.search-result').forEach(link => {
+      link.classList.toggle('is-selected', link === item);
+    });
   }
 
   let debounceTimer;
@@ -574,24 +628,38 @@ function initSearch(inputSelector, resultsSelector) {
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
+      renderResults(input.value.trim());
       const first = results.querySelector('.search-result');
-      first?.focus();
+      if (first) {
+        markSelected(first);
+        first.focus();
+      }
+    }
+    if (e.key === 'Enter') {
+      const selected = results.querySelector('.search-result.is-selected') || results.querySelector('.search-result');
+      if (selected && results.classList.contains('visible')) {
+        e.preventDefault();
+        window.location.href = selected.href;
+      }
     }
   });
 
-  // Keyboard nav within results
   results.addEventListener('keydown', (e) => {
-    const items = results.querySelectorAll('.search-result');
-    const current = document.activeElement;
-    const idx = Array.from(items).indexOf(current);
+    const items = Array.from(results.querySelectorAll('.search-result'));
+    const idx = items.indexOf(document.activeElement);
 
     if (e.key === 'ArrowDown' && idx < items.length - 1) {
       e.preventDefault();
+      markSelected(items[idx + 1]);
       items[idx + 1].focus();
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      if (idx > 0) items[idx - 1].focus();
-      else input.focus();
+      if (idx > 0) {
+        markSelected(items[idx - 1]);
+        items[idx - 1].focus();
+      } else {
+        input.focus();
+      }
     } else if (e.key === 'Escape') {
       results.classList.remove('visible');
       input.focus();
@@ -704,6 +772,10 @@ async function initMermaidDiagrams() {
     el.innerHTML = el.textContent;
   });
   await mermaid.run({ nodes: blocks });
+  document.querySelectorAll('.architecture-diagram svg').forEach(svg => {
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('role', 'presentation');
+  });
 }
 
 /* 9. Auto-generate IDs for headings
@@ -724,10 +796,69 @@ function initHeadingIds() {
   });
 }
 
+function initChecklists() {
+  document.querySelectorAll('ul.checklist').forEach((list, listIndex) => {
+    list.querySelectorAll(':scope > li').forEach((li, i) => {
+      if (li.querySelector('input[type="checkbox"]')) return;
+      const key = `sa-check:${location.pathname}:${listIndex}:${i}`;
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.id = `sa-check-${listIndex}-${i}`;
+      try { box.checked = localStorage.getItem(key) === '1'; } catch { /* ignore */ }
+      const label = document.createElement('label');
+      label.htmlFor = box.id;
+      while (li.firstChild) label.appendChild(li.firstChild);
+      li.append(box, label);
+      box.addEventListener('change', () => {
+        try { localStorage.setItem(key, box.checked ? '1' : '0'); } catch { /* ignore */ }
+      });
+    });
+  });
+}
+
+function initMobileToc() {
+  const aside = document.querySelector('.article-aside');
+  const header = document.querySelector('.article-header');
+  const layout = document.querySelector('.article-layout');
+  if (!aside || !header || !layout) return;
+  const title = aside.querySelector('.toc__title');
+  const mq = window.matchMedia('(max-width: 1100px)');
+
+  function place() {
+    const existing = title && title.querySelector('.toc__toggle');
+    if (mq.matches) {
+      header.insertAdjacentElement('afterend', aside);
+      aside.classList.add('is-inline');
+      if (title && !existing) {
+        const label = title.textContent.trim() || 'On this page';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'toc__toggle';
+        btn.textContent = label;
+        btn.setAttribute('aria-expanded', 'false');
+        title.textContent = '';
+        title.appendChild(btn);
+        btn.addEventListener('click', () => {
+          const open = aside.classList.toggle('is-open');
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      }
+    } else {
+      layout.appendChild(aside);
+      aside.classList.remove('is-inline', 'is-open');
+      if (existing && title) {
+        title.textContent = existing.textContent;
+      }
+    }
+  }
+
+  place();
+  mq.addEventListener('change', place);
+}
+
 /* 10. Init all
    ============================================================ */
 document.addEventListener('DOMContentLoaded', () => {
-  // Theme button
   const themeBtn = document.getElementById('themeToggle');
   if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
 
@@ -736,11 +867,9 @@ document.addEventListener('DOMContentLoaded', () => {
   initReadingProgress();
   initHeadingIds();
   initTocHighlight();
+  initMobileToc();
+  initChecklists();
   initCopyCode();
   initMermaidDiagrams();
-
-  // Search in topnav
   initSearch('#topSearch', '#topSearchResults');
-  // Search in hero
-  initSearch('#heroSearch', '#heroSearchResults');
 });
