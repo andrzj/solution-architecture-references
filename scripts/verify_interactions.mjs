@@ -20,7 +20,7 @@ async function page(t, markup) {
 
 test("keyboard search keeps the project prefix and Escape returns to a closed search", async t => {
   const w = await page(t, `
-    <link href="../assets/css/main.css?v=3" rel="stylesheet">
+    <link href="../assets/css/main.css?v=4" rel="stylesheet">
     <div class="topnav__search">
       <input type="search" id="topSearch"><div id="topSearchResults" role="list"></div>
     </div>`);
@@ -46,6 +46,7 @@ test("keyboard search keeps the project prefix and Escape returns to a closed se
   assert.equal(w.document.activeElement, input);
   input.value = "unknown-topic-123";
   input.dispatchEvent(new w.Event("input"));
+  assert.equal(results.querySelector("a").href, "https://example.org/library/index.html#categories");
   results.querySelector("button").click();
   assert.equal(input.value, "");
   assert.equal(w.document.activeElement, input);

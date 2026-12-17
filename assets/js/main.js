@@ -567,22 +567,22 @@ function initSearch(inputSelector, resultsSelector) {
       const empty = document.createElement('div');
       empty.setAttribute('role', 'listitem');
       empty.className = 'search-empty';
-      empty.append('No results. ');
+      const message = document.createElement('p');
+      message.textContent = 'No results. Try another term.';
       const clear = document.createElement('button');
       clear.type = 'button';
       clear.className = 'search-empty__action';
-      clear.textContent = 'Clear the search';
+      clear.textContent = 'Clear search';
       clear.addEventListener('click', () => {
         input.value = '';
         close();
         input.focus();
       });
-      empty.append(clear);
-      empty.append(' or ');
       const browse = document.createElement('a');
       browse.href = base + 'index.html#categories';
-      browse.textContent = 'browse categories';
-      empty.append(browse, '.');
+      browse.textContent = 'Browse categories';
+      browse.addEventListener('click', close);
+      empty.append(message, clear, browse);
       results.appendChild(empty);
     } else {
       matches.forEach(item => {
