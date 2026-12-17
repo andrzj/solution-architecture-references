@@ -20,7 +20,7 @@ async function page(t, markup) {
 
 test("keyboard search keeps the project prefix and Escape returns to a closed search", async t => {
   const w = await page(t, `
-    <link href="../assets/css/main.css?v=4" rel="stylesheet">
+    <link href="../assets/css/main.css?v=5" rel="stylesheet">
     <div class="topnav__search">
       <input type="search" id="topSearch"><div id="topSearchResults" role="list"></div>
     </div>`);

@@ -20,8 +20,10 @@ colors:
   hairline: "#e2e8f0"
   hairline-strong: "#cbd5e1"
   clear-green: "#22c55e"
+  clear-ink: "#166534"
   caution-amber: "#f59e0b"
   stop-red: "#ef4444"
+  stop-ink: "#991b1b"
 typography:
   display:
     fontFamily: "-apple-system, BlinkMacSystemFont, Inter, Segoe UI, system-ui, sans-serif"
@@ -176,10 +178,12 @@ A cool paper palette. Signal Blue does the wayfinding. Index Violet marks the ar
 - **Hairline** (#e2e8f0): The default border and divider.
 - **Hairline Strong** (#cbd5e1): Hovered card borders and quiet control outlines.
 - **Clear Green** (#22c55e): Pros, success callouts, and the success badge.
+- **Clear Ink** (#166534): The rule under When to use, and that contents link. It is dark enough to read as text.
 - **Caution Amber** (#f59e0b): Warning callouts and the warning badge.
 - **Stop Red** (#ef4444): Cons, danger callouts, and the danger badge.
+- **Stop Ink** (#991b1b): The rule under When not to use and Common failure modes, and those contents links.
 
-The dark theme remaps those roles: Paper #0b1120, Paper Band #0f172a, Surface #1e293b, Ink #e2e8f0, Ink Muted #cbd5e1, Ink Faint #94a3b8, Hairline #334155, Hairline Strong #475569, Signal Fill #60a5fa, Signal Blue links #93c5fd, Signal Deep #bfdbfe, Signal Wash #172033, Signal Tint #1e3a5f, Index Violet #a78bfa, Index Wash #1e1b4b, Clear Green #4ade80, Caution Amber #fbbf24, Stop Red #f87171. Inline code becomes #c4b5fd. Active rail and contents text becomes #bfdbfe.
+The dark theme remaps those roles: Paper #0b1120, Paper Band #0f172a, Surface #1e293b, Ink #e2e8f0, Ink Muted #cbd5e1, Ink Faint #94a3b8, Hairline #334155, Hairline Strong #475569, Signal Fill #60a5fa, Signal Blue links #93c5fd, Signal Deep #bfdbfe, Signal Wash #172033, Signal Tint #1e3a5f, Index Violet #a78bfa, Index Wash #1e1b4b, Clear Green #4ade80, Caution Amber #fbbf24, Stop Red #f87171. Clear Ink and Stop Ink use those same dark greens and reds (#4ade80 and #f87171). Inline code becomes #c4b5fd. Active rail and contents text becomes #bfdbfe.
 
 Category dots, set on each card with its own color: Foundations #3b82f6, Architecture Styles #8b5cf6, Distributed #6366f1, Communication #0ea5e9, Reliability #f59e0b, Scalability #06b6d4, API #10b981, Integration #f97316, Data #f59e0b, Search #ec4899, Security #ef4444, Observability #8b5cf6, Deployment #84cc16, Cloud #0ea5e9, Platform #10b981, AI/ML #f43f5e, Antipatterns #f97316, Decisions #64748b.
 
@@ -188,6 +192,8 @@ Category dots, set on each card with its own color: Foundations #3b82f6, Archite
 **The Index Dot Rule.** A category color is an 8px circle before the title. The card face stays Surface.
 
 **The One Blue Rule.** Ordinary links, focus, and the current location use Signal Blue. Index Violet does not replace it.
+
+**The Decision Color Rule.** When to use carries Clear Ink. When not to use and common failure modes carry Stop Ink. The decision checklist carries Signal Blue. The heading words stay Ink. A 2px rule under the heading, and the contents link, carry the color.
 
 ## Typography
 
@@ -199,7 +205,7 @@ Category dots, set on each card with its own color: Foundations #3b82f6, Archite
 
 - **Display** (800, up to 3.125rem, line-height 1.1, tracking -0.04em): The library title only. It scales from 1.75rem.
 - **Headline** (800, up to 2.5rem, line-height 1.2, tracking -0.03em): The article title and the base page heading. The article title scales from 1.75rem.
-- **Title** (700, 1.5rem, line-height 1.3, tracking -0.02em): Article and library section headings, with a hairline under the article heading. A plain h2 outside those scopes stays at 1.875rem.
+- **Title** (700, 1.5rem, line-height 1.3, tracking -0.02em): Article and library section headings. A hairline sits under an article heading, and the four decision headings use a 2px semantic rule instead. A plain h2 outside those scopes stays at 1.875rem.
 - **Body** (400, 1rem, line-height 1.7): The page default. Article paragraphs loosen to 1.75 and use Ink Muted inside 68ch. Card descriptions step down to 0.875rem / 1.55.
 - **Label** (700, 0.7rem, tracking 0.1em, uppercase): Rail headings. Contents and related-panel labels use the same treatment at 0.75rem.
 
@@ -235,6 +241,14 @@ Corners follow the job. Code chips use 0.375rem. Controls, the SA mark, and the 
 Borders are a 1px hairline. The active rail item adds a 3px Signal Fill bar on the left, with a 2px radius on the outer corners. A blockquote keeps a square left edge and a 0.5rem radius on the right, with a 3px Signal Fill rule. The SA mark is 32px, with a 0.5rem radius and a 135deg gradient from Signal Blue (#1d4ed8) to #6d28d9.
 
 ## Components
+
+### Instruction band
+
+The "How to use this library" block is the one washed region on the home page. Signal Wash fill, Signal Tint border, 0.75rem radius, and the existing ink for the four steps. It is the same recipe as an info callout, used once, so the catalog below stays paper and white cards.
+
+### Decision heading
+
+Four article headings keep Ink type and replace the hairline with a 2px rule. When to use uses Clear Ink. When not to use and Common failure modes use Stop Ink. The decision checklist uses Signal Blue. The matching contents links use the same colors until that section is the current one, when the link returns to Signal Ink. Reading progress is Signal Blue alone.
 
 ### Search
 
@@ -290,6 +304,7 @@ A figure, not a control. It has a 1rem radius, a hairline, the soft lift at rest
 - **Do** keep category color to the 8px index dot and the hover border.
 - **Do** keep search, the theme control, the menu button, drawer links, and demo controls at least 44px.
 - **Do** drop the article-card translation when the reader prefers reduced motion.
+- **Do** mark When to use, When not to use, Common failure modes, and the decision checklist with Clear Ink, Stop Ink, or Signal Blue.
 
 ### Don't:
 
@@ -298,3 +313,4 @@ A figure, not a control. It has a 1rem radius, a hairline, the soft lift at rest
 - **Don't** rest a clickable card on a shadow. The soft lift is the hover state.
 - **Don't** add a second display typeface, a hero statistic, or account chrome around an article.
 - **Don't** put the overlay shadow on a resting card. It belongs to the search panel and the open drawer.
+- **Don't** color the other article headings, and don't run Index Violet through the reading progress.
